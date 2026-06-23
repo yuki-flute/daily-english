@@ -1,0 +1,17 @@
+{
+  "name": "One Line a Day — 今日のフレーズ",
+  "short_name": "今日のフレーズ",
+  "description": "1日3つ、ドラマの自然な英語フレーズを覚えるアプリ",
+  "start_url": "./daily-english.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#ff6a43",
+  "lang": "ja",
+  "icons": [
+    { "src": "./daily-english-icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "./daily-english-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./daily-english-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

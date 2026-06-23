@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>One Line a Day — 今日のフレーズ</title>
+<!-- PWA / ホーム画面に追加 -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff6a43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今日のフレーズ">
+<link rel="apple-touch-icon" href="daily-english-icon-180.png">
+<link rel="icon" href="daily-english-icon-180.png">
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --card2:#f1f3f7; --line:#e3e7ee;
+    --txt:#1c2230; --sub:#6b7686; --accent:#ff6a43; --accent2:#e0a800;
+    --good:#1faf6d; --hard:#c98a00; --again:#e15454; --chunk:#c07c00;
+    --radius:20px; --shadow:0 10px 30px rgba(40,50,70,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%,#fff5f1,#f5f6f8 55%);
+    color:var(--txt); min-height:100vh; padding:env(safe-area-inset-top) 0 0;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 60px;}
+
+  /* ---- header ---- */
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.2px;}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent);}
+  .streak{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);
+    padding:7px 12px;border-radius:999px;font-weight:700;font-size:14px;}
+  .streak .fire{filter:drop-shadow(0 0 6px var(--accent));}
+
+  /* ---- progress bar ---- */
+  .progress{margin-bottom:18px;}
+  .progress .bar{height:8px;background:var(--card);border-radius:999px;overflow:hidden;border:1px solid var(--line);}
+  .progress .fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    border-radius:999px;transition:width .4s ease;}
+  .progress .meta{display:flex;justify-content:space-between;margin-top:7px;font-size:12px;color:var(--sub);}
+
+  /* ---- card ---- */
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:26px 22px;min-height:300px;
+    display:flex;flex-direction:column;}
+  .tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
+    color:var(--accent2);background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.25);
+    padding:5px 10px;border-radius:999px;margin-bottom:18px;}
+  .tag.review{color:#2e7dd6;background:rgba(142,197,255,.1);border-color:rgba(142,197,255,.25);}
+  .en{font-size:27px;line-height:1.4;font-weight:600;margin:6px 0 18px;}
+  .en .hl{color:var(--chunk);text-decoration:underline;text-decoration-color:rgba(255,209,102,.4);
+    text-underline-offset:4px;}
+  .audio-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+  .abtn{display:flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--line);
+    color:var(--txt);padding:10px 15px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;
+    transition:.15s;}
+  .abtn:active{transform:scale(.96);}
+  .abtn.speed{font-size:13px;color:var(--sub);}
+  .abtn.on{border-color:var(--accent);color:var(--accent);}
+
+  .reveal{flex:1;display:flex;flex-direction:column;justify-content:flex-start;}
+  .answer{display:none;animation:fade .35s ease;}
+  .answer.show{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  .ja{font-size:19px;font-weight:600;margin-bottom:14px;color:var(--txt);}
+  .chunk{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:12px;}
+  .chunk .k{color:var(--chunk);font-weight:700;font-size:15px;}
+  .chunk .v{color:var(--sub);font-size:14px;margin-top:3px;}
+  .note{font-size:14px;line-height:1.65;color:var(--sub);}
+  .note .scene{color:var(--accent);font-weight:700;}
+
+  .speak-tip{margin:16px 0 4px;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:7px;}
+
+  /* ---- buttons ---- */
+  .show-btn{margin-top:auto;background:linear-gradient(90deg,var(--accent),#ff9472);color:#181818;
+    border:none;border-radius:16px;padding:16px;font-size:16px;font-weight:800;cursor:pointer;
+    box-shadow:0 6px 20px rgba(255,122,89,.3);transition:.15s;}
+  .show-btn:active{transform:scale(.98);}
+  .rate-row{display:none;gap:9px;margin-top:auto;}
+  .rate-row.show{display:flex;}
+  .rbtn{flex:1;border:none;border-radius:15px;padding:14px 6px;font-weight:800;font-size:14px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s;color:#10141b;}
+  .rbtn:active{transform:scale(.96);}
+  .rbtn .sub{font-size:11px;font-weight:600;opacity:.7;}
+  .rbtn.again{background:#ff8585;}
+  .rbtn.hard{background:#ffdf8a;}
+  .rbtn.good{background:#6ee7b0;}
+
+  /* ---- done / empty ---- */
+  .done{text-align:center;padding:30px 10px;}
+  .done .big{font-size:54px;margin-bottom:10px;}
+  .done h2{font-size:22px;margin:0 0 8px;}
+  .done p{color:var(--sub);font-size:15px;line-height:1.7;margin:0 0 6px;}
+  .done .streak-big{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:var(--card);
+    border:1px solid var(--line);padding:12px 20px;border-radius:999px;font-weight:800;font-size:18px;}
+
+  /* ---- add / footer ---- */
+  .toolbar{display:flex;gap:10px;margin-top:18px;}
+  .tbtn{flex:1;background:var(--card);border:1px solid var(--line);color:var(--sub);border-radius:14px;
+    padding:12px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+  .tbtn:active{transform:scale(.97);}
+
+  /* ---- modal ---- */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;
+    justify-content:center;z-index:50;backdrop-filter:blur(3px);}
+  .modal.show{display:flex;}
+  .sheet{background:var(--card);border:1px solid var(--line);border-radius:24px 24px 0 0;width:100%;
+    max-width:560px;padding:22px 18px 30px;animation:up .3s ease;max-height:90vh;overflow:auto;}
+  @keyframes up{from{transform:translateY(100%);}to{transform:none;}}
+  .sheet h3{margin:0 0 16px;font-size:18px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px;font-weight:600;}
+  .field input,.field textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);
+    border-radius:12px;padding:12px;font-size:15px;font-family:inherit;}
+  .field textarea{min-height:60px;resize:vertical;}
+  .field .hint{font-size:11px;color:var(--sub);margin-top:5px;}
+  .sheet-actions{display:flex;gap:10px;margin-top:8px;}
+  .sheet-actions button{flex:1;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
+  .btn-save{background:var(--accent);color:#181818;}
+  .btn-cancel{background:var(--card2);color:var(--sub);}
+  .stat-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;}
+  .stat-row:last-child{border:none;}
+  .stat-row .v{font-weight:700;}
+  .list-item{padding:11px 0;border-bottom:1px solid var(--line);}
+  .list-item .li-en{font-weight:600;font-size:15px;}
+  .list-item .li-ja{font-size:13px;color:var(--sub);margin-top:2px;}
+  .list-item .li-meta{font-size:11px;color:var(--accent2);margin-top:4px;}
+  .danger{background:transparent;border:1px solid #5a2b2b;color:#ff8585;border-radius:12px;padding:10px;
+    width:100%;font-size:13px;font-weight:600;cursor:pointer;margin-top:16px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span>One Line a Day</div>
+    <div class="streak"><span class="fire">🔥</span><span id="streakNum">0</span>日連続</div>
+  </header>
+
+  <div class="progress">
+    <div class="bar"><div class="fill" id="progFill"></div></div>
+    <div class="meta"><span id="progLabel">今日の学習</span><span id="progCount">0 / 0</span></div>
+  </div>
+
+  <div id="stage"></div>
+
+  <div class="toolbar">
+    <button class="tbtn" onclick="openAdd()">＋ セリフを追加</button>
+    <button class="tbtn" onclick="openStats()">📊 学習状況</button>
+  </div>
+</div>
+
+<!-- Add modal -->
+<div class="modal" id="addModal">
+  <div class="sheet">
+    <h3>気に入ったセリフを追加</h3>
+    <div class="field">
+      <label>英語のセリフ <span style="color:var(--accent)">*</span></label>
+      <input id="f_en" placeholder="例: I can't believe you pulled that off.">
+    </div>
+    <div class="field">
+      <label>意味（ニュアンス訳）<span style="color:var(--accent)">*</span></label>
+      <input id="f_ja" placeholder="例: まさかやってのけるなんて！">
+    </div>
+    <div class="field">
+      <label>覚えたいかたまり（任意）</label>
+      <input id="f_chunk_k" placeholder="例: pull off">
+      <input id="f_chunk_v" placeholder="例: （難しいことを）やってのける" style="margin-top:8px;">
+    </div>
+    <div class="field">
+      <label>メモ・使う場面（任意）</label>
+      <textarea id="f_note" placeholder="例: 友達が無理だと思ってた計画を成功させたとき"></textarea>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" onclick="closeModal('addModal')">キャンセル</button>
+      <button class="btn-save" onclick="saveCard()">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stats modal -->
+<div class="modal" id="statsModal">
+  <div class="sheet">
+    <h3>学習状況</h3>
+    <div id="statsBody"></div>
+    <button class="danger" onclick="resetAll()">すべてのデータをリセット</button>
+  </div>
+</div>
+
+<script>
+/* ============ データ層 ============ */
+const LS = {
+  cards:'de_cards', prog:'de_progress', streak:'de_streak',
+  last:'de_last', newToday:'de_newDate', newCount:'de_newCount'
+};
+const todayStr = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const daysBetween = (a,b)=>Math.round((new Date(b)-new Date(a))/86400000);
+const NEW_PER_DAY = 3; // 1日3フレーズ
+
+/* 初期30フレーズ（ドラマでよく出る自然な日常英語） */
+const SEED = [
+ {en:"I can't believe you <hl>pulled that off</hl>.", ja:"まさかやってのけるなんて！", ck:"pull off", cv:"（難しいことを）やってのける・成功させる", note:"<span class='scene'>場面</span> 無理だと思ってたことを誰かが見事に成功させたとき。"},
+ {en:"Let's <hl>call it a day</hl>.", ja:"今日はこのへんにしよう。", ck:"call it a day", cv:"仕事や作業を切り上げる", note:"<span class='scene'>場面</span> 仕事や練習を終わりにするとき。会議の締めにも。"},
+ {en:"It's not a big deal.", ja:"大したことないよ。", ck:"big deal", cv:"重大なこと・おおごと", note:"<span class='scene'>場面</span> 相手が謝ってきたり恐縮しているのを軽く流すとき。"},
+ {en:"I'm just <hl>messing with</hl> you.", ja:"ちょっとからかってるだけだよ。", ck:"mess with", cv:"からかう・ちょっかいを出す", note:"<span class='scene'>場面</span> 冗談を言ったあと「本気にしないで」とフォローするとき。"},
+ {en:"<hl>Hang in there</hl>.", ja:"踏ん張って、もう少しの辛抱。", ck:"hang in there", cv:"くじけず持ちこたえる", note:"<span class='scene'>場面</span> つらい状況の相手を励ますとき。"},
+ {en:"That <hl>makes sense</hl>.", ja:"なるほど、筋が通ってるね。", ck:"make sense", cv:"理にかなう・納得がいく", note:"<span class='scene'>場面</span> 相手の説明に納得したとき。相づちの定番。"},
+ {en:"I'll <hl>take a rain check</hl>.", ja:"今日は遠慮しとく、また今度ね。", ck:"take a rain check", cv:"誘いを次の機会に延期する", note:"<span class='scene'>場面</span> 誘いを断りつつ「また誘ってね」と含ませるとき。"},
+ {en:"You've <hl>got to be kidding</hl> me.", ja:"冗談でしょ、信じられない。", ck:"got to be kidding", cv:"冗談に違いない（驚き・呆れ）", note:"<span class='scene'>場面</span> 信じられない出来事に驚いたとき。"},
+ {en:"Let me <hl>get this straight</hl>.", ja:"ちょっと話を整理させて。", ck:"get this straight", cv:"状況をはっきり理解する", note:"<span class='scene'>場面</span> 複雑な話を確認しながら整理するとき。"},
+ {en:"It's <hl>up to you</hl>.", ja:"あなたに任せるよ。", ck:"up to you", cv:"〜次第・〜が決めること", note:"<span class='scene'>場面</span> 相手に決定をゆだねるとき。"},
+ {en:"I'm <hl>running late</hl>.", ja:"ちょっと遅れそう。", ck:"running late", cv:"予定より遅れている", note:"<span class='scene'>場面</span> 待ち合わせや会議に間に合わなさそうなとき。"},
+ {en:"Don't <hl>get me wrong</hl>.", ja:"誤解しないでね。", ck:"get me wrong", cv:"私の言葉を取り違える", note:"<span class='scene'>場面</span> 言いにくいことを言う前のクッション言葉。"},
+ {en:"That's <hl>the whole point</hl>.", ja:"まさにそこが肝心なんだよ。", ck:"the whole point", cv:"いちばん大事な要点", note:"<span class='scene'>場面</span> 相手が核心を突いた／外したとき。"},
+ {en:"I <hl>could use</hl> some help.", ja:"ちょっと手を貸してほしいな。", ck:"could use", cv:"〜があると助かる・〜がほしい", note:"<span class='scene'>場面</span> やんわり助けを求めるとき。\"I could use a coffee.\"なども。"},
+ {en:"Let's <hl>get to the point</hl>.", ja:"本題に入ろう。", ck:"get to the point", cv:"要点に入る", note:"<span class='scene'>場面</span> 前置きを切り上げて本題へ進めたいとき。"},
+ {en:"I'm <hl>on my way</hl>.", ja:"今そっちに向かってるよ。", ck:"on my way", cv:"向かっている途中", note:"<span class='scene'>場面</span> 「もう出たよ」と伝えるとき。略して\"OMW\"とも。"},
+ {en:"It <hl>slipped my mind</hl>.", ja:"うっかり忘れてた。", ck:"slip one's mind", cv:"つい忘れる・度忘れする", note:"<span class='scene'>場面</span> 約束やタスクを忘れていたと正直に言うとき。"},
+ {en:"<hl>Suit yourself</hl>.", ja:"好きにすればいいよ。", ck:"suit yourself", cv:"勝手にどうぞ（やや突き放し）", note:"<span class='scene'>場面</span> 相手が提案を断ったときの一言。トーン注意。"},
+ {en:"<hl>I'm in</hl>.", ja:"乗った、参加するよ。", ck:"I'm in", cv:"その話に加わる", note:"<span class='scene'>場面</span> 計画や誘いに即決で参加表明するとき。"},
+ {en:"That's <hl>none of your business</hl>.", ja:"あなたには関係ないでしょ。", ck:"none of your business", cv:"あなたの知ったことではない", note:"<span class='scene'>場面</span> 立ち入った質問をはねつけるとき。きつめ。"},
+ {en:"Give me a <hl>heads up</hl>.", ja:"前もって知らせてね。", ck:"heads up", cv:"事前の知らせ・注意喚起", note:"<span class='scene'>場面</span> 何かが起きる前に教えてほしいとき。"},
+ {en:"I <hl>owe you one</hl>.", ja:"借りができたね、恩に着るよ。", ck:"owe someone one", cv:"借りがある", note:"<span class='scene'>場面</span> 助けてもらってお礼を言うとき。"},
+ {en:"Let's <hl>wrap this up</hl>.", ja:"そろそろまとめよう。", ck:"wrap up", cv:"締めくくる・終わらせる", note:"<span class='scene'>場面</span> 会議や作業を終わりに向かわせるとき。"},
+ {en:"I'm <hl>not in the mood</hl>.", ja:"今そういう気分じゃないんだ。", ck:"in the mood", cv:"〜する気分である", note:"<span class='scene'>場面</span> 誘いや冗談を気分が乗らず断るとき。"},
+ {en:"It's <hl>worth a shot</hl>.", ja:"試す価値はあるよ。", ck:"worth a shot", cv:"やってみる価値がある", note:"<span class='scene'>場面</span> 成功するか分からないけど挑戦を勧めるとき。"},
+ {en:"<hl>Cut me some slack</hl>.", ja:"ちょっと大目に見てよ。", ck:"cut someone some slack", cv:"手加減する・大目に見る", note:"<span class='scene'>場面</span> 責められたとき「そう厳しくしないで」と返す。"},
+ {en:"I'll <hl>keep that in mind</hl>.", ja:"覚えておくね。", ck:"keep in mind", cv:"心に留めておく", note:"<span class='scene'>場面</span> アドバイスをもらったときの返事。"},
+ {en:"<hl>What's the catch?</hl>", ja:"裏があるんじゃない？", ck:"catch", cv:"うまい話に潜む落とし穴", note:"<span class='scene'>場面</span> 都合が良すぎる話を疑うとき。"},
+ {en:"We're <hl>on the same page</hl>.", ja:"認識は一致してるね。", ck:"on the same page", cv:"考え・理解が同じ", note:"<span class='scene'>場面</span> 話し合いで合意・共通理解を確認するとき。"},
+ {en:"<hl>Take it easy</hl>.", ja:"気楽にね。／じゃあね。", ck:"take it easy", cv:"のんびりやる・無理しない", note:"<span class='scene'>場面</span> 別れ際の挨拶にも、興奮した相手をなだめるときにも。"}
+];
+
+/* ============ 状態 ============ */
+let cards = load();
+let session = [];      // 今日やるカード（参照）
+let queue = [];        // 残りキュー
+let current = null;
+let revealed = false;
+let speed = 1.0;
+let doneCount = 0, sessionTotal = 0;
+
+function load(){
+  let c = JSON.parse(localStorage.getItem(LS.cards) || 'null');
+  if(!c){
+    c = SEED.map((s,i)=>({id:'s'+i, ...s, due:todayStr(), interval:0, ease:2.5, reps:0, intro:false}));
+    localStorage.setItem(LS.cards, JSON.stringify(c));
+  }
+  return c;
+}
+function save(){ localStorage.setItem(LS.cards, JSON.stringify(cards)); }
+
+/* ============ セッション構築 ============ */
+function buildSession(){
+  const t = todayStr();
+  // 復習：期限が今日以前で、すでに登場済みのカード
+  const due = cards.filter(c=>c.intro && c.due <= t);
+  // 新規：今日まだ出していない分（1日NEW_PER_DAY枚）
+  let introducedToday = (localStorage.getItem(LS.newDate)===t) ? (+localStorage.getItem(LS.newCount)||0) : 0;
+  const newCards = cards.filter(c=>!c.intro).slice(0, Math.max(0, NEW_PER_DAY - introducedToday));
+  session = [...newCards, ...due];
+  queue = [...session];
+  sessionTotal = queue.length;
+  doneCount = 0;
+}
+
+/* ============ 描画 ============ */
+const stage = document.getElementById('stage');
+function render(){
+  document.getElementById('streakNum').textContent = +(localStorage.getItem(LS.streak)||0);
+  updateProgress();
+  if(queue.length===0){ renderDone(); return; }
+  current = queue[0];
+  revealed = false;
+  const isNew = !current.intro;
+  stage.innerHTML = `
+    <div class="card">
+      <div class="tag ${isNew?'':'review'}">${isNew?'✨ 今日の新しいフレーズ':'🔁 復習'}</div>
+      <div class="en">${current.en}</div>
+      <div class="audio-row">
+        <button class="abtn" onclick="speak()">🔊 発音を聞く</button>
+        <button class="abtn speed" id="speedBtn" onclick="toggleSpeed()">${speed.toFixed(1)}x</button>
+      </div>
+      <div class="reveal">
+        <div class="answer" id="answer">
+          <div class="ja">${current.ja}</div>
+          ${current.ck?`<div class="chunk"><div class="k">${current.ck}</div><div class="v">${current.cv||''}</div></div>`:''}
+          ${current.note?`<div class="note">${current.note}</div>`:''}
+          <div class="speak-tip">🗣️ 声に出して2回言ってみよう（口を動かすのが一番効く）</div>
+        </div>
+      </div>
+      <button class="show-btn" id="showBtn" onclick="reveal()">意味を見る</button>
+      <div class="rate-row" id="rateRow">
+        <button class="rbtn again" onclick="rate('again')">もう一回<span class="sub">＜1分</span></button>
+        <button class="rbtn hard" onclick="rate('hard')">あいまい<span class="sub">明日</span></button>
+        <button class="rbtn good" onclick="rate('good')">覚えた<span class="sub" id="goodSub">3日後</span></button>
+      </div>
+    </div>`;
+  // 覚えた間隔の予告
+  const g = schedule(current,'good');
+  const sub = document.getElementById('goodSub');
+  if(sub) sub.textContent = g.interval>=1? g.interval+'日後':'明日';
+  // 新フレーズは自動で発音
+  if(isNew) setTimeout(speak, 300);
+}
+
+function reveal(){
+  revealed = true;
+  document.getElementById('answer').classList.add('show');
+  document.getElementById('showBtn').style.display='none';
+  document.getElementById('rateRow').classList.add('show');
+}
+
+function updateProgress(){
+  const total = sessionTotal||0;
+  const pct = total? Math.round(doneCount/total*100):0;
+  document.getElementById('progFill').style.width = (total? pct:0)+'%';
+  document.getElementById('progCount').textContent = `${doneCount} / ${total}`;
+  document.getElementById('progLabel').textContent = total? '今日の学習':'今日は完了';
+}
+
+/* ============ 間隔反復（SM-2ライト） ============ */
+function schedule(card, grade){
+  let {interval=0, ease=2.5, reps=0} = card;
+  if(grade==='again'){ reps=0; interval=0; ease=Math.max(1.3, ease-0.2); }
+  else if(grade==='hard'){ reps+=1; ease=Math.max(1.3, ease-0.15); interval = interval<1?1:Math.max(1,Math.round(interval*1.2)); }
+  else { reps+=1; if(reps===1) interval=1; else if(reps===2) interval=3; else interval=Math.round(interval*ease); ease=Math.min(2.8,ease+0.05); }
+  return {interval, ease, reps};
+}
+function addDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function rate(grade){
+  const wasNew = !current.intro;
+  const s = schedule(current, grade);
+  const c = cards.find(x=>x.id===current.id);
+  c.interval=s.interval; c.ease=s.ease; c.reps=s.reps; c.intro=true;
+  c.due = grade==='again'? todayStr() : addDays(s.interval);
+
+  // 新規を出したらカウント
+  if(wasNew){
+    const t=todayStr();
+    const cnt = (localStorage.getItem(LS.newDate)===t)?(+localStorage.getItem(LS.newCount)||0):0;
+    localStorage.setItem(LS.newDate,t);
+    localStorage.setItem(LS.newCount,cnt+1);
+  }
+  save();
+
+  queue.shift();
+  if(grade==='again'){ queue.push(c); } // 今日の最後にもう一度
+  else { doneCount++; }
+  render();
+}
+
+/* ============ ストリーク ============ */
+function markStudied(){
+  const t=todayStr();
+  const last=localStorage.getItem(LS.last);
+  let streak=+(localStorage.getItem(LS.streak)||0);
+  if(last===t) return; // 今日すでにカウント済み
+  if(last && daysBetween(last,t)===1) streak+=1;
+  else streak=1;
+  localStorage.setItem(LS.streak,streak);
+  localStorage.setItem(LS.last,t);
+  document.getElementById('streakNum').textContent=streak;
+}
+
+function renderDone(){
+  // セッションを1枚以上こなしていたらストリーク加算
+  if(sessionTotal>0) markStudied();
+  const streak=+(localStorage.getItem(LS.streak)||0);
+  const learned = cards.filter(c=>c.intro).length;
+  const tomorrow = cards.filter(c=>c.intro && c.due===addDays(1)).length;
+  document.getElementById('progFill').style.width='100%';
+  stage.innerHTML=`
+    <div class="card"><div class="done">
+      <div class="big">${sessionTotal>0?'🎉':'☕'}</div>
+      <h2>${sessionTotal>0?'今日のぶん、完了！':'今日のぶんは終わってるよ'}</h2>
+      <p>${sessionTotal>0?'よく続けたね。明日もこの調子で3フレーズ。':'また明日、新しいフレーズが届きます。'}</p>
+      <p>これまでに <b style="color:var(--accent2)">${learned}</b> フレーズ学習済み${tomorrow?` ・ 明日の復習は <b style="color:#2e7dd6">${tomorrow}</b> 枚`:''}</p>
+      <div class="streak-big">🔥 ${streak}日連続</div>
+      <div style="margin-top:20px"><button class="abtn" onclick="extraReview()" style="margin:0 auto;display:inline-flex">＋ もう少し復習する</button></div>
+    </div></div>`;
+}
+
+/* 追加復習：直近で覚えたものをランダムに5枚 */
+function extraReview(){
+  const pool = cards.filter(c=>c.intro);
+  if(pool.length===0){ return; }
+  const shuffled = pool.sort(()=>Math.random()-0.5).slice(0,Math.min(5,pool.length));
+  session=shuffled; queue=[...shuffled]; sessionTotal=shuffled.length; doneCount=0;
+  render();
+}
+
+/* ============ 音声 ============ */
+let voices=[];
+function loadVoices(){ voices=speechSynthesis.getVoices(); }
+loadVoices(); if('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged=loadVoices;
+function speak(){
+  if(!current) return;
+  speechSynthesis.cancel();
+  const txt = current.en.replace(/<[^>]+>/g,'');
+  const u=new SpeechSynthesisUtterance(txt);
+  u.lang='en-US'; u.rate=speed;
+  const v=voices.find(v=>/en-US/i.test(v.lang)&&/Samantha|Alex|Google US/i.test(v.name))||voices.find(v=>/^en/i.test(v.lang));
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+function toggleSpeed(){ speed = speed===1.0?0.7:speed===0.7?0.85:1.0; document.getElementById('speedBtn').textContent=speed.toFixed(1)+'x'; speak(); }
+
+/* ============ 追加モーダル ============ */
+function openAdd(){ document.getElementById('addModal').classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function saveCard(){
+  const en=document.getElementById('f_en').value.trim();
+  const ja=document.getElementById('f_ja').value.trim();
+  if(!en||!ja){ alert('英語のセリフと意味は必須です'); return; }
+  const ck=document.getElementById('f_chunk_k').value.trim();
+  const cv=document.getElementById('f_chunk_v').value.trim();
+  const note=document.getElementById('f_note').value.trim();
+  cards.push({id:'u'+Date.now(), en, ja, ck, cv, note:note?('<span class="scene">メモ</span> '+note):'', due:todayStr(), interval:0, ease:2.5, reps:0, intro:false});
+  save();
+  ['f_en','f_ja','f_chunk_k','f_chunk_v','f_note'].forEach(i=>document.getElementById(i).value='');
+  closeModal('addModal');
+  buildSession(); render();
+  alert('追加しました！次の新しいフレーズとして登場します。');
+}
+
+/* ============ 統計モーダル ============ */
+function openStats(){
+  const learned=cards.filter(c=>c.intro).length;
+  const mastered=cards.filter(c=>c.reps>=3).length;
+  const streak=+(localStorage.getItem(LS.streak)||0);
+  const upcoming = cards.filter(c=>c.intro).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,8);
+  document.getElementById('statsBody').innerHTML=`
+    <div class="stat-row"><span>🔥 連続学習</span><span class="v">${streak}日</span></div>
+    <div class="stat-row"><span>📚 学習したフレーズ</span><span class="v">${learned} / ${cards.length}</span></div>
+    <div class="stat-row"><span>🏆 定着（3回以上正解）</span><span class="v">${mastered}</span></div>
+    <div style="margin:16px 0 8px;font-size:13px;color:var(--sub);font-weight:600">次の復習予定</div>
+    ${upcoming.length? upcoming.map(c=>`<div class="list-item"><div class="li-en">${c.en.replace(/<[^>]+>/g,'')}</div><div class="li-ja">${c.ja}</div><div class="li-meta">${c.due===todayStr()?'今日':c.due} ・ ${c.reps}回正解</div></div>`).join('') : '<p style="color:var(--sub);font-size:13px">まだありません</p>'}`;
+  document.getElementById('statsModal').classList.add('show');
+}
+function resetAll(){
+  if(!confirm('すべての学習データ（進捗・ストリーク・追加したセリフ）を消します。よろしいですか？')) return;
+  Object.values(LS).forEach(k=>localStorage.removeItem(k));
+  cards=load(); buildSession(); render();
+  closeModal('statsModal');
+}
+
+/* モーダル背景タップで閉じる */
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
+
+/* ============ オフライン対応（http/https配信時のみ） ============ */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+/* ============ 起動 ============ */
+buildSession();
+render();
+</script>
+</body>
+</html>
