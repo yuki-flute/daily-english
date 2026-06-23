@@ -54,8 +54,13 @@
     padding:5px 10px;border-radius:999px;margin-bottom:18px;}
   .tag.review{color:#2e7dd6;background:rgba(142,197,255,.1);border-color:rgba(142,197,255,.25);}
   .en{font-size:27px;line-height:1.4;font-weight:600;margin:6px 0 18px;}
-  .en .hl{color:var(--chunk);text-decoration:underline;text-decoration-color:rgba(255,209,102,.4);
-    text-underline-offset:4px;}
+  .en hl, .en .hl{color:var(--chunk);font-weight:800;text-decoration:underline;
+    text-decoration-color:rgba(255,209,102,.55);text-underline-offset:4px;}
+  .cue{font-size:21px;font-weight:700;color:var(--txt);margin:2px 0 4px;line-height:1.4;}
+  .cue-label{font-size:12px;color:var(--sub);margin-bottom:16px;}
+  .en .blank{display:inline-block;min-width:80px;text-align:center;color:var(--accent);font-weight:800;
+    border-bottom:3px solid var(--accent);background:rgba(255,106,67,.08);border-radius:4px 4px 0 0;
+    padding:0 4px;vertical-align:baseline;}
   .audio-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
   .abtn{display:flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--line);
     color:var(--txt);padding:10px 15px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;
@@ -261,7 +266,7 @@ function buildSession(){
   // 復習：期限が今日以前で、すでに登場済みのカード
   const due = cards.filter(c=>c.intro && c.due <= t);
   // 新規：今日まだ出していない分（1日NEW_PER_DAY枚）
-  let introducedToday = (localStorage.getItem(LS.newDate)===t) ? (+localStorage.getItem(LS.newCount)||0) : 0;
+  let introducedToday = (localStorage.getItem(LS.newToday)===t) ? (+localStorage.getItem(LS.newCount)||0) : 0;
   const newCards = cards.filter(c=>!c.intro).slice(0, Math.max(0, NEW_PER_DAY - introducedToday));
   session = [...newCards, ...due];
   queue = [...session];
@@ -280,21 +285,22 @@ function render(){
   const isNew = !current.intro;
   stage.innerHTML = `
     <div class="card">
-      <div class="tag ${isNew?'':'review'}">${isNew?'✨ 今日の新しいフレーズ':'🔁 復習'}</div>
-      <div class="en">${current.en}</div>
+      <div class="tag ${isNew?'':'review'}">${isNew?'✨ 今日の新しいフレーズ':'🔁 復習 — 穴埋め'}</div>
+      ${isNew?'':`<div class="cue">「${current.ja}」</div><div class="cue-label">↑ この意味になるよう、空欄のかたまりを思い出して言ってみよう</div>`}
+      <div class="en" id="enLine">${isNew?current.en:makeBlank(current.en)}</div>
       <div class="audio-row">
-        <button class="abtn" onclick="speak()">🔊 発音を聞く</button>
+        <button class="abtn" onclick="speak()">🔊 ${isNew?'発音を聞く':'ヒントに聞く'}</button>
         <button class="abtn speed" id="speedBtn" onclick="toggleSpeed()">${speed.toFixed(1)}x</button>
       </div>
       <div class="reveal">
         <div class="answer" id="answer">
-          <div class="ja">${current.ja}</div>
+          ${isNew?`<div class="ja">${current.ja}</div>`:''}
           ${current.ck?`<div class="chunk"><div class="k">${current.ck}</div><div class="v">${current.cv||''}</div></div>`:''}
           ${current.note?`<div class="note">${current.note}</div>`:''}
           <div class="speak-tip">🗣️ 声に出して2回言ってみよう（口を動かすのが一番効く）</div>
         </div>
       </div>
-      <button class="show-btn" id="showBtn" onclick="reveal()">意味を見る</button>
+      <button class="show-btn" id="showBtn" onclick="reveal()">${isNew?'意味を見る':'答えを見る'}</button>
       <div class="rate-row" id="rateRow">
         <button class="rbtn again" onclick="rate('again')">もう一回<span class="sub">＜1分</span></button>
         <button class="rbtn hard" onclick="rate('hard')">あいまい<span class="sub">明日</span></button>
@@ -309,8 +315,22 @@ function render(){
   if(isNew) setTimeout(speak, 300);
 }
 
+// 復習用：かたまり(<hl>)を空欄に置き換える。かたまり指定が無ければ全文を空欄に。
+function makeBlank(en){
+  const m = en.match(/<hl>(.*?)<\/hl>/);
+  if(m){
+    const letters = (m[1].replace(/[^a-zA-Z]/g,'').length)||5;
+    const w = Math.min(220, Math.max(70, letters*15));
+    return en.replace(/<hl>.*?<\/hl>/, `<span class="blank" style="min-width:${w}px">?</span>`);
+  }
+  return `<span class="blank" style="min-width:200px">?</span>`;
+}
+
 function reveal(){
   revealed = true;
+  // 復習カードは空欄を正解で埋める（答え合わせ）
+  const el = document.getElementById('enLine');
+  if(el && current) el.innerHTML = current.en;
   document.getElementById('answer').classList.add('show');
   document.getElementById('showBtn').style.display='none';
   document.getElementById('rateRow').classList.add('show');
@@ -344,8 +364,8 @@ function rate(grade){
   // 新規を出したらカウント
   if(wasNew){
     const t=todayStr();
-    const cnt = (localStorage.getItem(LS.newDate)===t)?(+localStorage.getItem(LS.newCount)||0):0;
-    localStorage.setItem(LS.newDate,t);
+    const cnt = (localStorage.getItem(LS.newToday)===t)?(+localStorage.getItem(LS.newCount)||0):0;
+    localStorage.setItem(LS.newToday,t);
     localStorage.setItem(LS.newCount,cnt+1);
   }
   save();
